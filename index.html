@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人理財試算表 · 零存整付 & 利息計算（專業版）</title>
+<style>
+  :root{
+    --bg:#eef2f9; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
+    --line:#e5e7eb; --principal:#6366f1; --interest:#f59e0b; --real:#14b8a6; --scenB:#ec4899;
+    --accent:#4f46e5; --good:#10b981; --soft:#f8fafc; --softer:#f1f5f9;
+    --grid:#eef0f4; --axis:#9aa3af;
+    --shadow:0 10px 30px rgba(31,41,55,.08), 0 2px 8px rgba(31,41,55,.04);
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220; --card:#1e293b; --ink:#e2e8f0; --muted:#94a3b8;
+    --line:#334155; --soft:#0f1b2e; --softer:#243349;
+    --grid:#243349; --axis:#64748b;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(1200px 600px at 10% -10%,#dfe7fb 0%,transparent 60%),
+               radial-gradient(1000px 500px at 110% 10%,#fde9c9 0%,transparent 55%),var(--bg);
+    color:var(--ink); line-height:1.55; min-height:100vh; padding:24px 18px 60px; transition:background .3s,color .3s;
+  }
+  [data-theme="dark"] body{
+    background:radial-gradient(1200px 600px at 10% -10%,#1e293b 0%,transparent 60%),
+               radial-gradient(1000px 500px at 110% 10%,#3b2f1a 0%,transparent 55%),var(--bg);
+  }
+  .wrap{max-width:1200px;margin:0 auto;}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+  header.top h1{
+    font-size:clamp(21px,3.2vw,30px); margin:0 0 4px; font-weight:800; letter-spacing:.5px;
+    background:linear-gradient(90deg,#4338ca,#0ea5e9); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  header.top p{margin:0;color:var(--muted);font-size:13.5px;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;}
+  .tbtn{
+    border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;
+    font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;
+  }
+  .tbtn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);}
+  .layout{display:grid;grid-template-columns:350px 1fr;gap:22px;align-items:start;}
+  @media (max-width:920px){.layout{grid-template-columns:1fr;}}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:22px;}
+  .card h2{font-size:14.5px;margin:0 0 14px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--ink);}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+  .sub{font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:20px 0 12px;padding-top:14px;border-top:1px dashed var(--line);}
+  .sub:first-of-type{border-top:none;padding-top:0;margin-top:0;}
+
+  .ctrl{margin-bottom:16px;}
+  .ctrl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px;}
+  .ctrl-head label{font-size:13px;font-weight:600;color:var(--ink);}
+  .ctrl-head .val{font-size:13px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right;}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) var(--p,40%),var(--line) var(--p,40%),var(--line) 100%);
+    outline:none;margin:2px 0 8px;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--card);border:3px solid var(--accent);box-shadow:0 2px 6px rgba(79,70,229,.4);cursor:pointer;transition:transform .12s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.18);}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--accent);cursor:pointer;}
+  .num,select{
+    width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font-size:13px;
+    font-family:inherit;color:var(--ink);background:var(--soft);outline:none;transition:border-color .15s,box-shadow .15s;font-variant-numeric:tabular-nums;
+  }
+  .num:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.12);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row2.tight{grid-template-columns:1.3fr 1fr;}
+  .field-label{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px;display:block;}
+  .seg{display:flex;background:var(--soft);border:1.5px solid var(--line);border-radius:10px;padding:3px;gap:3px;}
+  .seg button{flex:1;border:none;background:transparent;padding:7px 4px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;}
+  .seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.12);}
+  .presets{display:flex;gap:8px;margin-top:4px;}
+  .presets button{flex:1;border:1.5px solid var(--line);background:var(--soft);border-radius:9px;padding:8px 4px;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;}
+  .presets button:hover{border-color:var(--accent);color:var(--accent);}
+  .toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--soft);border-radius:10px;border:1.5px solid var(--line);margin-bottom:12px;cursor:pointer;}
+  .toggle span{font-size:13px;font-weight:600;}
+  .switch{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .2s;flex:0 0 auto;}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .toggle.on .switch{background:var(--accent);}
+  .toggle.on .switch::after{transform:translateX(18px);}
+  .solver{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;padding:12px;margin-top:6px;}
+  [data-theme="dark"] .solver{background:linear-gradient(135deg,#064e3b,#065f46);}
+  .solver button{width:100%;border:none;background:var(--good);color:#fff;border-radius:9px;padding:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:filter .15s;}
+  .solver button:hover{filter:brightness(1.08);}
+  .solver .hint{font-size:11.5px;color:#047857;margin:8px 0 0;}
+  [data-theme="dark"] .solver .hint{color:#6ee7b7;}
+  .hidden{display:none !important;}
+
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+  @media (max-width:760px){.summary{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:15px 17px;position:relative;overflow:hidden;}
+  .stat .lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:5px;}
+  .stat .big{font-size:clamp(17px,2.1vw,22px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.2px;}
+  .stat.maturity{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;grid-column:span 1;}
+  .stat.maturity .lbl{color:#dfe1fb;}
+  .stat .bar{position:absolute;left:0;bottom:0;height:4px;width:100%;}
+  .stat.deposit .bar{background:var(--principal);} .stat.interest .bar{background:var(--interest);}
+  .stat.roi .bar{background:var(--good);} .stat.real .bar{background:var(--real);} .stat.rate .bar{background:#0ea5e9;}
+  .stat.interest .big{color:#d97706;} .stat.roi .big{color:#059669;} .stat.real .big{color:#0d9488;} .stat.rate .big{color:#0284c7;}
+  .badge{display:inline-block;background:#ecfdf5;color:#059669;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-top:6px;}
+  .badge.miss{background:#fef2f2;color:#dc2626;}
+
+  .cmp-strip{display:flex;gap:18px;flex-wrap:wrap;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 18px;margin-bottom:16px;font-size:13px;}
+  .cmp-strip .it{display:flex;align-items:center;gap:7px;font-weight:600;}
+  .cmp-strip .sw{width:14px;height:4px;border-radius:2px;}
+  .cmp-strip b{font-variant-numeric:tabular-nums;}
+
+  .charts{display:grid;grid-template-columns:1fr 300px;gap:22px;}
+  @media (max-width:1020px){.charts{grid-template-columns:1fr;}}
+  .chart-box{position:relative;}
+  svg{display:block;width:100%;height:auto;} svg text{font-family:inherit;}
+  .chiptoggles{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+  .chip{border:1.5px solid var(--line);background:var(--soft);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .chip .dotc{width:9px;height:9px;border-radius:50%;}
+  .legend{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);}
+  .legend .it{display:flex;align-items:center;gap:6px;}
+  .legend .sw{width:12px;height:12px;border-radius:4px;}
+  .tip{position:absolute;pointer-events:none;background:rgba(15,23,42,.95);color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;opacity:0;transition:opacity .12s;transform:translateX(-50%);z-index:5;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+  .tip b{font-weight:700;} .tip .row{display:flex;justify-content:space-between;gap:16px;margin-top:2px;} .tip .k{color:#cbd5e1;}
+  .donut-center{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
+  .donut-center .c-lbl{font-size:11px;color:var(--muted);} .donut-center .c-val{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;}
+
+  details.tablewrap{margin-top:20px;}
+  details.tablewrap summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--ink);padding:6px 0;list-style:none;display:flex;align-items:center;gap:8px;}
+  details.tablewrap summary::-webkit-details-marker{display:none;}
+  details.tablewrap summary::before{content:"▸";color:var(--accent);transition:transform .15s;display:inline-block;}
+  details.tablewrap[open] summary::before{transform:rotate(90deg);}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;font-variant-numeric:tabular-nums;}
+  th,td{padding:8px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  thead th{background:var(--soft);color:var(--muted);font-weight:700;position:sticky;top:0;}
+  tbody tr:hover{background:var(--soft);}
+  td.int{color:#d97706;font-weight:600;}
+  .note{margin-top:12px;font-size:12px;color:var(--muted);}
+  details.formula{margin-top:16px;background:var(--soft);border-radius:12px;padding:12px 16px;}
+  details.formula summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted);}
+  details.formula code{background:var(--softer);padding:1px 6px;border-radius:5px;color:var(--accent);font-size:12px;}
+  .draw-area{opacity:0;animation:fade .7s ease forwards;}
+  @keyframes fade{to{opacity:1;}}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:11px 20px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:all .25s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  /* ===== 手機 / 平板 sticky 即時結果條 ===== */
+  #mobHead{display:none;}
+  @media (max-width:920px){
+    #mobHead{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      position:sticky;top:0;z-index:30;width:100vw;margin-left:calc(50% - 50vw);
+      padding:11px 18px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;
+      box-shadow:0 6px 18px rgba(79,70,229,.35);backdrop-filter:saturate(1.2);
+    }
+    #mobHead .mh-l{font-size:12px;color:#dfe1fb;font-weight:600;}
+    #mobHead .mh-r{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.3px;}
+  }
+
+  /* ===== 平板（iPad mini 直度 ~768px）以下 ===== */
+  @media (max-width:920px){
+    body{padding:18px 14px 56px;}
+    header.top{margin-bottom:14px;}
+    .toolbar{width:100%;}
+    .toolbar .tbtn{flex:1;justify-content:center;padding:9px 8px;}
+    .card{padding:18px;border-radius:16px;}
+  }
+
+  /* ===== 手機（~600px）以下 ===== */
+  @media (max-width:600px){
+    body{padding:14px 12px 48px;}
+    header.top h1{font-size:22px;}
+    header.top p{font-size:12.5px;}
+    .toolbar .tbtn{font-size:12px;padding:9px 6px;gap:4px;}
+    .summary{grid-template-columns:repeat(2,1fr);gap:11px;}
+    .stat{padding:13px 14px;}
+    .stat.maturity{grid-column:1 / -1;}            /* 到期總額佔整行,最搶眼 */
+    .cmp-strip{gap:10px 16px;padding:12px 14px;}
+    /* iOS Safari：輸入框字體 ≥16px 先唔會一 focus 就自動放大 */
+    .num,select{font-size:16px;padding:9px 11px;}
+    .ctrl-head label,.field-label,.ctrl-head .val{font-size:13px;}
+    /* 觸控目標放大少少 */
+    input[type=range]{height:8px;}
+    input[type=range]::-webkit-slider-thumb{width:22px;height:22px;}
+    input[type=range]::-moz-range-thumb{width:20px;height:20px;}
+    .chip,.seg button,.presets button{padding:8px 12px;font-size:12.5px;}
+    th,td{padding:8px 9px;font-size:12px;}
+  }
+
+  /* ===== 圓環圖喺窄畫面唔好過大 ===== */
+  @media (max-width:1020px){
+    #donut svg{max-width:300px;display:block;margin:0 auto;}
+  }
+  @media (max-width:600px){
+    #donut svg{max-width:240px;}
+  }
+
+  @media print{
+    body{background:#fff;padding:0;} .toolbar,#panel,.chiptoggles,.tip,#mobHead{display:none !important;}
+    .layout{grid-template-columns:1fr;} .card{box-shadow:none;border:1px solid #ddd;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>個人理財試算表</h1>
+      <p>零存整付 ‧ 複利利息 ‧ 多貨幣 ‧ 通脹/稅費 ‧ 方案對比 — 拖動參數即時計算</p>
+    </div>
+    <div class="toolbar">
+      <button class="tbtn" id="btnTheme">🌙 深色</button>
+      <button class="tbtn" id="btnShare">🔗 分享</button>
+      <button class="tbtn" id="btnCsv">⬇ 匯出 CSV</button>
+      <button class="tbtn" id="btnPrint">🖨 列印</button>
+    </div>
+  </header>
+
+  <div id="mobHead">
+    <div class="mh-l"><span id="mobLbl">到期總額</span></div>
+    <div class="mh-r" id="mobVal">$0</div>
+  </div>
+
+  <div class="layout">
+    <!-- ===== 左：參數 ===== -->
+    <div class="card" id="panel">
+      <h2><span class="dot"></span>調整參數</h2>
+
+      <div class="sub">基本設定</div>
+
+      <div class="ctrl">
+        <span class="field-label">貨幣</span>
+        <select id="cur"></select>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>初始本金（一筆過）</label><span class="val" id="v_initial"></span></div>
+        <input type="range" id="r_initial" min="0" max="1000000" step="1000">
+        <input type="number" class="num" id="n_initial" min="0" step="1000">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>定期存款金額</label><span class="val" id="v_deposit"></span></div>
+        <input type="range" id="r_deposit" min="0" max="50000" step="500">
+        <div class="row2 tight">
+          <input type="number" class="num" id="n_deposit" min="0" step="100">
+          <select id="depFreq">
+            <option value="1">每月存</option>
+            <option value="3">每季存</option>
+            <option value="6">每半年存</option>
+            <option value="12">每年存</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>每年遞增存款</label><span class="val" id="v_stepUp"></span></div>
+        <input type="range" id="r_stepUp" min="0" max="20" step="0.5">
+        <input type="number" class="num" id="n_stepUp" min="0" step="0.5">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>年利率</label><span class="val" id="v_rate"></span></div>
+        <input type="range" id="r_rate" min="0" max="15" step="0.1">
+        <input type="number" class="num" id="n_rate" min="0" step="0.05">
+        <div class="presets" id="presets">
+          <button data-r="2.5">保守 2.5%</button>
+          <button data-r="5">平衡 5%</button>
+          <button data-r="8">進取 8%</button>
+        </div>
+      </div>
+
+      <div class="row2" style="margin-bottom:16px;">
+        <div>
+          <span class="field-label">結算（複利）週期</span>
+          <select id="compound">
+            <option value="12">每月</option>
+            <option value="4">每季</option>
+            <option value="2">每半年</option>
+            <option value="1">每年</option>
+          </select>
+        </div>
+        <div>
+          <span class="field-label">存款時間</span>
+          <div class="seg" id="timing">
+            <button data-v="begin" class="on">期初</button>
+            <button data-v="end">期末</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>存款年期</label><span class="val" id="v_years"></span></div>
+        <input type="range" id="r_years" min="1" max="50" step="1">
+        <input type="number" class="num" id="n_years" min="1" max="60" step="1">
+      </div>
+
+      <div class="sub">進階：稅、費、通脹</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>利息稅率</label><span class="val" id="v_tax"></span></div>
+        <input type="range" id="r_tax" min="0" max="50" step="0.5">
+        <input type="number" class="num" id="n_tax" min="0" step="0.5">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>年度管理費</label><span class="val" id="v_fee"></span></div>
+        <input type="range" id="r_fee" min="0" max="5" step="0.05">
+        <input type="number" class="num" id="n_fee" min="0" step="0.05">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>通脹率</label><span class="val" id="v_inflation"></span></div>
+        <input type="range" id="r_inflation" min="0" max="10" step="0.1">
+        <input type="number" class="num" id="n_inflation" min="0" step="0.1">
+      </div>
+
+      <div class="sub">目標 & 對比</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>目標金額</label><span class="val" id="v_target"></span></div>
+        <input type="range" id="r_target" min="0" max="10000000" step="50000">
+        <input type="number" class="num" id="n_target" min="0" step="10000">
+      </div>
+
+      <div class="solver">
+        <button id="btnSolve">🎯 反算每月需存金額</button>
+        <p class="hint">根據「目標金額 + 年期 + 利率」自動計算每月要存幾多。</p>
+      </div>
+
+      <div class="toggle" id="tglB" style="margin-top:14px;">
+        <span>📊 開啟方案 B 對比</span><div class="switch"></div>
+      </div>
+      <div id="scenarioB" class="hidden">
+        <div class="ctrl">
+          <div class="ctrl-head"><label>方案 B · 定期存款</label><span class="val" id="v_bDeposit"></span></div>
+          <input type="range" id="r_bDeposit" min="0" max="50000" step="500">
+          <input type="number" class="num" id="n_bDeposit" min="0" step="100">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label>方案 B · 年利率</label><span class="val" id="v_bRate"></span></div>
+          <input type="range" id="r_bRate" min="0" max="15" step="0.1">
+          <input type="number" class="num" id="n_bRate" min="0" step="0.05">
+        </div>
+      </div>
+
+      <button class="reset tbtn" id="reset" style="width:100%;justify-content:center;margin-top:16px;">↺ 回復預設值</button>
+
+      <details class="formula">
+        <summary>計算方法說明</summary>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">
+          以每月模擬。先按結算週期換算等效月利率:<br>
+          <code>月利率 = (1 + 年利率÷f)^(f÷12) − 1</code>(f＝每年結算次數)。<br>
+          每月按「期初/期末」於存款週期加入存款並滾息;利息先扣稅,結餘再扣月度費用。
+          「實質購買力」＝結餘 ÷ (1+通脹率)^年數。
+        </p>
+      </details>
+    </div>
+
+    <!-- ===== 右：結果 ===== -->
+    <div>
+      <div class="summary">
+        <div class="stat maturity">
+          <div class="lbl">到期總額</div><div class="big" id="s_total">$0</div>
+          <div class="badge" id="s_goal" style="display:none"></div>
+        </div>
+        <div class="stat deposit"><div class="lbl">總存入本金</div><div class="big" id="s_dep">$0</div><div class="bar"></div></div>
+        <div class="stat interest"><div class="lbl">淨利息收入</div><div class="big" id="s_int">$0</div><div class="bar"></div></div>
+        <div class="stat real"><div class="lbl">實質購買力（到期）</div><div class="big" id="s_real">$0</div><div class="bar"></div></div>
+        <div class="stat rate"><div class="lbl">實際年回報率</div><div class="big" id="s_eff">0%</div><div class="bar"></div></div>
+        <div class="stat roi"><div class="lbl">總回報率（利息÷本金）</div><div class="big" id="s_roi">0%</div><div class="bar"></div></div>
+      </div>
+
+      <div class="cmp-strip hidden" id="cmpStrip"></div>
+
+      <div class="charts">
+        <div class="card chart-box">
+          <h2><span class="dot"></span>資產增長走勢</h2>
+          <div class="chiptoggles">
+            <div class="chip" id="chipReal"><span class="dotc" style="background:var(--real)"></span>實質購買力</div>
+            <div class="chip hidden" id="chipB"><span class="dotc" style="background:var(--scenB)"></span>方案 B</div>
+          </div>
+          <div id="area" class="chart-box"></div>
+          <div class="legend">
+            <div class="it"><span class="sw" style="background:var(--principal)"></span>累積本金</div>
+            <div class="it"><span class="sw" style="background:var(--interest)"></span>累積利息</div>
+          </div>
+          <div class="tip" id="tip"></div>
+        </div>
+
+        <div class="card chart-box">
+          <h2><span class="dot"></span>到期組成</h2>
+          <div id="donut" class="chart-box"></div>
+          <div class="donut-center"><div class="c-lbl">到期總額</div><div class="c-val" id="d_total">$0</div></div>
+        </div>
+      </div>
+
+      <details class="tablewrap" open>
+        <summary>逐年明細表</summary>
+        <div style="max-height:320px;overflow:auto;border-radius:12px;border:1px solid var(--line);margin-top:10px;">
+          <table>
+            <thead><tr><th>年期</th><th>當年存款</th><th>累積本金</th><th>當年淨利息</th><th>累積淨利息</th><th>實質結餘</th><th>年底結餘</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="note">＊以上為理論估算,實際銀行/產品利率、計息方式、稅費或有不同,僅供理財規劃參考。設定會自動記入網址與本機。</p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===== 貨幣 ===== */
+const CUR={
+  HKD:{sym:"HK$",name:"港幣 HKD"}, USD:{sym:"US$",name:"美元 USD"}, CNY:{sym:"¥",name:"人民幣 CNY"},
+  TWD:{sym:"NT$",name:"新台幣 TWD"}, JPY:{sym:"¥",name:"日圓 JPY"}, EUR:{sym:"€",name:"歐元 EUR"},
+  GBP:{sym:"£",name:"英鎊 GBP"}, AUD:{sym:"A$",name:"澳元 AUD"}, SGD:{sym:"S$",name:"新加坡元 SGD"}, MOP:{sym:"MOP$",name:"澳門元 MOP"}
+};
+const DEFAULTS={cur:"HKD",initial:0,deposit:3000,depFreq:1,stepUp:0,rate:4,compound:12,years:10,
+  timing:"begin",tax:0,fee:0,inflation:0,target:0,showReal:false,showB:false,bDeposit:5000,bRate:6};
+let state={...DEFAULTS};
+let firstRender=true;
+
+/* ===== 格式 ===== */
+const sym=()=>CUR[state.cur].sym;
+const fmt=n=>sym()+Math.round(n).toLocaleString("en-US");
+const fmtShort=n=>{const a=Math.abs(n);
+  if(a>=1e6) return sym()+(n/1e6).toFixed(n%1e6===0?0:1)+"M";
+  if(a>=1e3) return sym()+Math.round(n/1e3)+"K"; return sym()+Math.round(n);};
+const freqWord=f=>({1:"每月",3:"每季",6:"每半年",12:"每年"})[f]||"每月";
+const monthLabel=m=>{if(m===0)return"開始";const y=Math.floor(m/12),mo=m%12;
+  return (y>0?`第 ${y} 年`:"")+(mo>0?` ${mo} 個月`:(y>0?"":`第 ${mo} 個月`));};
+
+/* ===== 計算引擎 ===== */
+function effMonthlyRate(r,f){return f===12? r/12 : Math.pow(1+r/f,f/12)-1;}
+function simulate(cfg){
+  const n=Math.round(cfg.years*12);
+  const mRate=effMonthlyRate(cfg.rate/100,cfg.compound);
+  const taxR=cfg.tax/100, mFee=(cfg.fee/100)/12, df=cfg.depFreq;
+  let bal=cfg.initial, dep=cfg.initial, cur=cfg.deposit, tTax=0, tFee=0;
+  const s=[{m:0,bal,dep,int:0,real:cfg.initial,tax:0,fee:0}];
+  for(let m=1;m<=n;m++){
+    if(cfg.stepUp>0 && m>1 && (m-1)%12===0) cur*=(1+cfg.stepUp/100);
+    const depBegin = cfg.timing==="begin" && (m-1)%df===0;
+    const depEnd   = cfg.timing==="end"   && m%df===0;
+    if(depBegin){bal+=cur;dep+=cur;}
+    let interest=bal*mRate; const tax=interest*taxR; interest-=tax; tTax+=tax; bal+=interest;
+    const fee=bal*mFee; bal-=fee; tFee+=fee;
+    if(depEnd){bal+=cur;dep+=cur;}
+    const real=bal/Math.pow(1+cfg.inflation/100,m/12);
+    s.push({m,bal,dep,int:bal-dep,real,tax:tTax,fee:tFee});
+  }
+  const netMonthly=mRate*(1-taxR)-mFee;
+  const effNet=(Math.pow(1+netMonthly,12)-1)*100;
+  let goalMonth=null;
+  if(cfg.target>0)for(const p of s){if(p.bal>=cfg.target){goalMonth=p.m;break;}}
+  return {s,n,goalMonth,effNet,tTax,tFee};
+}
+function cfgA(){return {...state};}
+function cfgB(){return {...state,deposit:state.bDeposit,rate:state.bRate};}
+
+/* ===== 主渲染 ===== */
+let chartState=null;
+function render(){
+  const A=simulate(cfgA());
+  const B=state.showB?simulate(cfgB()):null;
+  const last=A.s[A.s.length-1];
+
+  setStat("s_total",last.bal,fmt);
+  setStat("s_dep",last.dep,fmt);
+  setStat("s_int",last.int,fmt);
+  setStat("s_real",last.real,fmt);
+  setStat("s_eff",A.effNet,v=>v.toFixed(2)+"%");
+  setStat("s_roi",last.dep>0?last.int/last.dep*100:0,v=>v.toFixed(1)+"%");
+  document.getElementById("d_total").textContent=fmtShort(last.bal);
+  document.getElementById("mobLbl").textContent=state.years+" 年後到期總額";
+  setStat("mobVal",last.bal,fmt);
+
+  const goalEl=document.getElementById("s_goal");
+  if(state.target>0){goalEl.style.display="inline-block";
+    if(A.goalMonth!==null){goalEl.className="badge";goalEl.textContent="✓ "+monthLabel(A.goalMonth)+"達標";}
+    else{goalEl.className="badge miss";goalEl.textContent="期內未達標";}
+  }else goalEl.style.display="none";
+
+  // 對比條
+  const strip=document.getElementById("cmpStrip");
+  if(B){const bLast=B.s[B.s.length-1];const diff=last.bal-bLast.bal;
+    strip.classList.remove("hidden");
+    strip.innerHTML=`<div class="it"><span class="sw" style="background:var(--interest)"></span>方案 A 到期 <b>${fmt(last.bal)}</b></div>
+      <div class="it"><span class="sw" style="background:var(--scenB)"></span>方案 B 到期 <b>${fmt(bLast.bal)}</b></div>
+      <div class="it">差額 <b style="color:${diff>=0?'#059669':'#dc2626'}">${diff>=0?'+':''}${fmt(diff)}</b>（A ${diff>=0?'多':'少'}）</div>`;
+  }else strip.classList.add("hidden");
+
+  drawArea(A,B,last);
+  drawDonut(last);
+  drawTable(A.s);
+  saveState();
+  firstRender=false;
+}
+function setStat(id,to,f){
+  const el=document.getElementById(id);
+  cancelAnimationFrame(el._raf||0);
+  const from=el._cur||0,start=performance.now(),dur=420;
+  function tick(now){const p=Math.min(1,(now-start)/dur),e=1-Math.pow(1-p,3),v=from+(to-from)*e;
+    el.textContent=f(v); if(p<1)el._raf=requestAnimationFrame(tick); else{el._cur=to;el.textContent=f(to);}}
+  el._cur=from; el._raf=requestAnimationFrame(tick);
+}
+
+/* ===== 面積圖 ===== */
+function pal(){const d=document.body.dataset.theme==="dark";
+  return {grid:d?"#243349":"#eef0f4",axis:d?"#64748b":"#9aa3af"};}
+function drawArea(A,B,last){
+  const s=A.s,n=A.n,W=760,H=400,pad={l:62,r:20,t:18,b:36};
+  const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
+  let maxV=Math.max(last.bal,state.target||0,B?B.s[B.s.length-1].bal:0);
+  const yMax=niceMax(maxV);
+  const xOf=m=>pad.l+(n?m/n:0)*plotW, yOf=v=>pad.t+plotH-(yMax?v/yMax:0)*plotH;
+  const P=pal();
+  chartState={s,n,xOf,yOf,W,pad,plotW,B:B?B.s:null};
+
+  let grid="",yl="";
+  for(let i=0;i<=5;i++){const v=yMax*i/5,y=yOf(v);
+    grid+=`<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="${P.grid}"/>`;
+    yl+=`<text x="${pad.l-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="${P.axis}">${fmtShort(v)}</text>`;}
+  let xl="";const years=Math.round(n/12),step=years<=12?1:(years<=24?2:5);
+  for(let y=0;y<=years;y+=step){xl+=`<text x="${xOf(y*12).toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="11" fill="${P.axis}">${y}年</text>`;}
+
+  const depUp=s.map(p=>`${xOf(p.m).toFixed(1)},${yOf(p.dep).toFixed(1)}`);
+  const balUp=s.map(p=>`${xOf(p.m).toFixed(1)},${yOf(p.bal).toFixed(1)}`);
+  const depDown=[...s].reverse().map(p=>`${xOf(p.m).toFixed(1)},${yOf(p.dep).toFixed(1)}`);
+  const base=yOf(0).toFixed(1);
+  const principalArea=`M ${xOf(0).toFixed(1)} ${base} L `+depUp.join(" L ")+` L ${xOf(n).toFixed(1)} ${base} Z`;
+  const interestArea=`M `+balUp.join(" L ")+` L `+depDown.join(" L ")+` Z`;
+  const balLine=`M `+balUp.join(" L "), depLine=`M `+depUp.join(" L ");
+
+  let extra="";
+  if(state.showReal){const realLine="M "+s.map(p=>`${xOf(p.m).toFixed(1)},${yOf(p.real).toFixed(1)}`).join(" L ");
+    extra+=`<path d="${realLine}" fill="none" stroke="var(--real)" stroke-width="2.2" stroke-dasharray="2 3"/>`;}
+  if(B){const bLine="M "+B.s.map(p=>`${xOf(p.m).toFixed(1)},${yOf(p.bal).toFixed(1)}`).join(" L ");
+    extra+=`<path d="${bLine}" fill="none" stroke="var(--scenB)" stroke-width="2.4" stroke-dasharray="7 5"/>`;}
+
+  let goal="";
+  if(state.target>0){const gy=yOf(state.target);if(gy>=pad.t){
+    goal=`<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${W-pad.r}" y2="${gy.toFixed(1)}" stroke="${P.axis}" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="${W-pad.r}" y="${(gy-6).toFixed(1)}" text-anchor="end" font-size="11" fill="${P.axis}" font-weight="600">目標 ${fmtShort(state.target)}</text>`;}}
+
+  const cls=firstRender?"draw-area":"";
+  document.getElementById("area").innerHTML=`
+  <svg viewBox="0 0 ${W} ${H}" id="areaSvg">
+    <defs>
+      <linearGradient id="gP" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity=".55"/><stop offset="100%" stop-color="#6366f1" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b" stop-opacity=".55"/><stop offset="100%" stop-color="#f59e0b" stop-opacity=".10"/></linearGradient>
+    </defs>
+    ${grid}${yl}${xl}
+    <g class="${cls}">
+      <path d="${interestArea}" fill="url(#gI)"/><path d="${principalArea}" fill="url(#gP)"/>
+      <path d="${depLine}" fill="none" stroke="#6366f1" stroke-width="1.6"/>
+      <path d="${balLine}" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+    </g>
+    ${extra}${goal}
+    <g id="cross" style="opacity:0">
+      <line id="cl" y1="${pad.t}" y2="${pad.t+plotH}" stroke="${P.axis}" stroke-width="1" stroke-dasharray="4 4"/>
+      <circle id="cb" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2"/><circle id="cp" r="4.5" fill="#6366f1" stroke="#fff" stroke-width="2"/>
+    </g>
+    <rect x="${pad.l}" y="${pad.t}" width="${plotW}" height="${plotH}" fill="transparent" id="hit" style="cursor:crosshair"/>
+  </svg>`;
+  attachHover();
+}
+function attachHover(){
+  const svg=document.getElementById("areaSvg"),hit=document.getElementById("hit"),cross=document.getElementById("cross"),tip=document.getElementById("tip");
+  const {s,n,xOf,yOf,W,pad,plotW,B}=chartState;
+  function move(e){
+    const rect=svg.getBoundingClientRect(),scale=rect.width/W;
+    const cx=e.touches?e.touches[0].clientX:e.clientX;
+    let m=Math.round(((cx-rect.left)/scale-pad.l)/plotW*n); m=Math.max(0,Math.min(n,m));
+    const p=s[m]; cross.style.opacity=1;
+    cl.setAttribute("x1",xOf(m));cl.setAttribute("x2",xOf(m));
+    cb.setAttribute("cx",xOf(m));cb.setAttribute("cy",yOf(p.bal));
+    cp.setAttribute("cx",xOf(m));cp.setAttribute("cy",yOf(p.dep));
+    tip.style.opacity=1;
+    const px=(xOf(m)/W)*rect.width;
+    tip.style.left=Math.max(72,Math.min(rect.width-72,px))+"px";
+    tip.style.top=(yOf(p.bal)/400*rect.height-78)+"px";
+    let html=`<b>${monthLabel(m)}</b>
+      <div class="row"><span class="k">結餘</span><span>${fmt(p.bal)}</span></div>
+      <div class="row"><span class="k">本金</span><span>${fmt(p.dep)}</span></div>
+      <div class="row"><span class="k">利息</span><span style="color:#fbbf24">${fmt(p.int)}</span></div>`;
+    if(state.showReal)html+=`<div class="row"><span class="k">實質</span><span style="color:#5eead4">${fmt(p.real)}</span></div>`;
+    if(B)html+=`<div class="row"><span class="k">方案B</span><span style="color:#f9a8d4">${fmt(B[m].bal)}</span></div>`;
+    tip.innerHTML=html;
+  }
+  function leave(){cross.style.opacity=0;tip.style.opacity=0;}
+  hit.addEventListener("mousemove",move);hit.addEventListener("mouseleave",leave);
+  hit.addEventListener("touchstart",move,{passive:true});
+  hit.addEventListener("touchmove",move,{passive:true});   // 不再阻擋頁面捲動
+  hit.addEventListener("touchend",leave);
+}
+
+/* ===== 圓環圖 ===== */
+function drawDonut(last){
+  const W=240,H=240,cx=120,cy=110,r=80,sw=26;
+  const total=last.bal||1,depF=Math.max(0,last.dep/total),intF=Math.max(0,last.int/total);
+  const C=2*Math.PI*r,gap=(intF>0&&depF>0)?6:0;
+  const depLen=Math.max(0,C*depF-gap),intLen=Math.max(0,C*intF-gap);
+  document.getElementById("donut").innerHTML=`
+  <svg viewBox="0 0 ${W} ${H}">
+    <g transform="rotate(-90 ${cx} ${cy})">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--grid)" stroke-width="${sw}"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#6366f1" stroke-width="${sw}" stroke-dasharray="${depLen} ${C-depLen}" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f59e0b" stroke-width="${sw}" stroke-dasharray="${intLen} ${C-intLen}" stroke-dashoffset="${-(C*depF)}" stroke-linecap="round"/>
+    </g>
+    <text x="${cx}" y="${cy+58}" text-anchor="middle" font-size="12" fill="#6366f1" font-weight="700">本金 ${(depF*100).toFixed(0)}%</text>
+    <text x="${cx}" y="${cy+76}" text-anchor="middle" font-size="12" fill="#d97706" font-weight="700">利息 ${(intF*100).toFixed(0)}%</text>
+  </svg>`;
+}
+
+/* ===== 表 ===== */
+let lastRows=[];
+function drawTable(s){
+  const tb=document.getElementById("tbody"),years=Math.round((s.length-1)/12);
+  let rows="",prevDep=s[0].dep,prevInt=s[0].int;lastRows=[];
+  for(let y=1;y<=years;y++){const p=s[Math.min(y*12,s.length-1)];
+    const yd=p.dep-prevDep,yi=p.int-prevInt;
+    lastRows.push([`第${y}年`,Math.round(yd),Math.round(p.dep),Math.round(yi),Math.round(p.int),Math.round(p.real),Math.round(p.bal)]);
+    rows+=`<tr><td>第 ${y} 年</td><td>${fmt(yd)}</td><td>${fmt(p.dep)}</td><td class="int">${fmt(yi)}</td><td class="int">${fmt(p.int)}</td><td>${fmt(p.real)}</td><td><b>${fmt(p.bal)}</b></td></tr>`;
+    prevDep=p.dep;prevInt=p.int;}
+  tb.innerHTML=rows;
+}
+
+/* ===== 工具 ===== */
+function niceMax(v){if(v<=0)return 100;const exp=Math.floor(Math.log10(v)),b=Math.pow(10,exp),f=v/b;
+  let nf;if(f<=1)nf=1;else if(f<=2)nf=2;else if(f<=2.5)nf=2.5;else if(f<=5)nf=5;else nf=10;return nf*b;}
+function fillRange(el){const p=((+el.value-+el.min)/(+el.max-+el.min))*100;el.style.setProperty("--p",p+"%");}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1800);}
+
+/* ===== 參數綁定 ===== */
+const FIELDS=[
+  {k:"initial",t:"money"},{k:"deposit",t:"money"},{k:"stepUp",t:"pct"},{k:"rate",t:"pct"},
+  {k:"years",t:"year"},{k:"tax",t:"pct"},{k:"fee",t:"pct"},{k:"inflation",t:"pct"},
+  {k:"target",t:"money",opt:true},{k:"bDeposit",t:"money"},{k:"bRate",t:"pct"}
+];
+function labelFor(f){const v=state[f.k];
+  if(f.t==="money")return f.opt&&v===0?"未設定":fmt(v)+(f.k==="deposit"?" / "+freqWord(state.depFreq):"");
+  if(f.t==="pct")return v+" %"; if(f.t==="year")return v+" 年"; return v;}
+function refreshLabel(f){document.getElementById("v_"+f.k).textContent=labelFor(f);}
+FIELDS.forEach(f=>{
+  const r=document.getElementById("r_"+f.k),num=document.getElementById("n_"+f.k);
+  function set(val,from){val=+val;if(isNaN(val))val=0;val=Math.max(+r.min,Math.min(+r.max,val));
+    state[f.k]=val;if(from!=="r")r.value=val;if(from!=="n")num.value=val;refreshLabel(f);fillRange(r);render();}
+  r.addEventListener("input",()=>set(r.value,"r"));
+  num.addEventListener("input",()=>set(num.value,"n"));
+  f._set=set;
+});
+document.getElementById("depFreq").addEventListener("change",e=>{state.depFreq=+e.target.value;refreshLabel(FIELDS.find(f=>f.k==="deposit"));render();});
+document.getElementById("compound").addEventListener("change",e=>{state.compound=+e.target.value;render();});
+document.querySelectorAll("#timing button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#timing button").forEach(x=>x.classList.remove("on"));b.classList.add("on");state.timing=b.dataset.v;render();}));
+document.querySelectorAll("#presets button").forEach(b=>b.addEventListener("click",()=>FIELDS.find(f=>f.k==="rate")._set(+b.dataset.r,"")));
+
+// 貨幣
+const curSel=document.getElementById("cur");
+Object.entries(CUR).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.name;curSel.appendChild(o);});
+curSel.addEventListener("change",e=>{state.cur=e.target.value;FIELDS.forEach(refreshLabel);render();});
+
+// 方案 B 開關
+document.getElementById("tglB").addEventListener("click",()=>{
+  state.showB=!state.showB;
+  document.getElementById("tglB").classList.toggle("on",state.showB);
+  document.getElementById("scenarioB").classList.toggle("hidden",!state.showB);
+  document.getElementById("chipB").classList.toggle("hidden",!state.showB);
+  if(!state.showB)document.getElementById("chipB").classList.remove("on");
+  render();});
+
+// 圖表 chip
+document.getElementById("chipReal").addEventListener("click",function(){state.showReal=!state.showReal;this.classList.toggle("on",state.showReal);render();});
+document.getElementById("chipB").addEventListener("click",function(){if(!state.showB)return;this.classList.toggle("on");render();});
+
+// 反算每月
+document.getElementById("btnSolve").addEventListener("click",()=>{
+  if(state.target<=0){toast("請先輸入目標金額");return;}
+  const f0=simulate({...state,deposit:0}).s.slice(-1)[0].bal;
+  const f1=simulate({...state,deposit:1}).s.slice(-1)[0].bal;
+  if(f1-f0<=0){toast("此設定無法靠存款達標");return;}
+  let need=(state.target-f0)/(f1-f0);
+  if(need<0)need=0; need=Math.ceil(need/50)*50;
+  const fld=FIELDS.find(f=>f.k==="deposit");
+  if(need>+document.getElementById("r_deposit").max){document.getElementById("n_deposit").value=need;fld._set(need,"r");}
+  fld._set(need,"");
+  toast(`每${freqWord(state.depFreq).slice(1)}約需存 ${fmt(need)} 即可達標`);
+});
+
+// 重設
+document.getElementById("reset").addEventListener("click",()=>{state={...DEFAULTS};applyState();render();toast("已回復預設值");});
+
+// 工具列
+document.getElementById("btnTheme").addEventListener("click",()=>{
+  const dark=document.body.dataset.theme==="dark";
+  document.body.dataset.theme=dark?"":"dark";
+  document.getElementById("btnTheme").textContent=dark?"🌙 深色":"☀️ 淺色";
+  localStorage.setItem("finTheme",dark?"":"dark");render();});
+document.getElementById("btnShare").addEventListener("click",()=>{
+  saveState();
+  const link=location.origin&&location.origin!=="null"?location.origin+location.pathname+"?"+buildQuery():location.href;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(link).then(()=>toast("已複製分享連結 🔗"),()=>toast("連結已更新到網址列"));
+  }else toast("連結已更新到網址列（請手動複製）");});
+document.getElementById("btnPrint").addEventListener("click",()=>window.print());
+document.getElementById("btnCsv").addEventListener("click",()=>{
+  const head=["年期","當年存款","累積本金","當年淨利息","累積淨利息","實質結餘","年底結餘"];
+  let csv="﻿"+head.join(",")+"\n"+lastRows.map(r=>r.join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=`理財試算_${state.cur}_${state.years}年.csv`;a.click();
+  URL.revokeObjectURL(url);toast("已匯出 CSV ⬇");});
+
+/* ===== 狀態存取 ===== */
+function buildQuery(){const q=new URLSearchParams();Object.entries(state).forEach(([k,v])=>q.set(k,typeof v==="boolean"?(v?1:0):v));return q.toString();}
+function saveState(){
+  try{localStorage.setItem("finCalc",JSON.stringify(state));}catch(e){}
+  try{history.replaceState(null,"","?"+buildQuery());}catch(e){/* file:// 下可能受限,略過 */}
+}
+function loadState(){
+  const url=new URLSearchParams(location.search);let src=null;
+  if([...url.keys()].length)src=Object.fromEntries(url);
+  else{const ls=localStorage.getItem("finCalc");if(ls){try{src=JSON.parse(ls);}catch(e){}}}
+  if(!src)return;
+  for(const k in DEFAULTS){if(!(k in src))continue;const d=DEFAULTS[k];
+    if(typeof d==="boolean")state[k]=src[k]==="1"||src[k]===1||src[k]===true;
+    else if(typeof d==="number")state[k]=isNaN(+src[k])?d:+src[k];
+    else state[k]=src[k];}
+}
+function applyState(){
+  curSel.value=state.cur;
+  document.getElementById("depFreq").value=state.depFreq;
+  document.getElementById("compound").value=state.compound;
+  document.querySelectorAll("#timing button").forEach(x=>x.classList.toggle("on",x.dataset.v===state.timing));
+  FIELDS.forEach(f=>{document.getElementById("r_"+f.k).value=state[f.k];document.getElementById("n_"+f.k).value=state[f.k];
+    refreshLabel(f);fillRange(document.getElementById("r_"+f.k));});
+  document.getElementById("tglB").classList.toggle("on",state.showB);
+  document.getElementById("scenarioB").classList.toggle("hidden",!state.showB);
+  document.getElementById("chipB").classList.toggle("hidden",!state.showB);
+  document.getElementById("chipReal").classList.toggle("on",state.showReal);
+}
+
+/* ===== 初始化 ===== */
+function init(){
+  if(localStorage.getItem("finTheme")==="dark"){document.body.dataset.theme="dark";document.getElementById("btnTheme").textContent="☀️ 淺色";}
+  loadState();applyState();render();
+}
+init();
+</script>
+</body>
+</html>
